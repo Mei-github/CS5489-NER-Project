@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.ipynb_checkpoints/
+conll2003_all.csv
+data/*.jsonl
+data/fewshot_examples.json
+results/*.jsonl
+colab_bundle.json
