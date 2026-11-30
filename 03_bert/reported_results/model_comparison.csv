@@ -1,0 +1,3 @@
+model,precision,recall,f1,source,learning_rate,seed,fold,dev_f1,dev_precision,dev_recall,parameters,train_seconds,device,train_sentences,validation_sentences,best_checkpoint,epochs_completed,test_seconds,test_sentences,reused_checkpoint
+GloVe + CharCNN + BiLSTM-CRF,0.87,0.8518,0.8608,Member A report (rounded),,,,,,,,,,,,,,,,
+google-bert/bert-base-cased,0.9042479108635098,0.9196175637393768,0.91186797752809,,5e-05,42.0,,0.9488426702448842,0.9456703443664326,0.952036351396836,107726601.0,272.167564892,Tesla T4,14041.0,3250.0,/content/drive/MyDrive/CS5489_BERT_results/lr_5e-05/checkpoints/checkpoint-1317,3.0,4.7948,3453.0,/content/drive/MyDrive/CS5489_BERT_results/lr_5e-05/checkpoints/checkpoint-1317
