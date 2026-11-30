@@ -1,58 +1,67 @@
 # CS5489 — Named Entity Recognition on CoNLL-2003
 
-Course project, Semester A 2026/27. Group number: to be supplied by the team.
+Group 40 | Semester A 2026/27 | City University of Hong Kong
 
-## 1. Project organization
+Three approaches to English named entity recognition: supervised recurrent sequence labeling, pretrained Transformer fine-tuning, and LLM prompting.
 
-| Folder | Contents | Status |
-|---|---|---|
-| 01_data | Dataset preparation | Script supplied |
-| 02_bilstm_crf | Member A: BiLSTM, CRF, GloVe, CharCNN | Existing CV and ablation results |
-| 03_bert | Member B: BERT token classification | Implementation supplied; training pending |
-| 04_llm | Member C: zero/few-shot NER | Awaiting member C files |
-| 05_comparison | Held-out test comparison | Partial |
-| 06_report | Report source materials | Member A draft supplied |
-| 07_presentation | Presentation materials | Pending |
+## Repository structure
 
-## 2. Environment
+- 01_data: shared dataset preparation.
+- 02_bilstm_crf: Member A model, training, CV/ablation CSVs and report notebook.
+- 03_bert: Member B fine-tuning, CV recovery, checkpoint evaluation and reported summaries.
+- 04_llm: Member C zero/few-shot prompting, evaluation and result summary.
+- 05_comparison: held-out test comparison.
 
-Python 3.10 or 3.11 recommended. GPU recommended for neural training.
+## Environment and data
+
+Python 3.10/3.11 recommended; GPU recommended for neural training.
 
 ```bash
-python -m venv .venv
-# Activate the environment before installing dependencies.
-pip install -r requirements.txt
-```
-
-## 3. Dataset download and preprocessing
-
-Dataset: CoNLL-2003 English, https://huggingface.co/datasets/lhoestq/conll2003 (the source used in the team's original preprocessing notebook). Run from the repository root:
-
-```bash
+python -m pip install -r requirements.txt
 python 01_data/prepare_data.py
 ```
 
-Alternatively, place the team's existing `conll2003_all.csv` at `01_data/conll2003_all.csv`. The script exports the official train, validation and test splits with columns `sentence_id`, `split`, `text`, `tokens`, `ner_tags`. Tokens and labels are JSON arrays. No further preprocessing is required. The original dataset is not bundled. Dataset download has not been tested in this environment; if the repository loader is unavailable, use the team's existing CSV.
+The dataset source used in the project is https://huggingface.co/datasets/lhoestq/conll2003. The preparation script exports 14,041 training, 3,250 validation and 3,453 test sentences to 01_data/conll2003_all.csv. It produces sentence_id, split, text, tokens and ner_tags columns, with tokens and BIO labels stored as JSON arrays. If the remote loader is unavailable, use an existing authorized export with that schema at the same path. Dataset redistribution permission is not established; raw corpus and generated text examples are excluded.
 
-For Member A, download GloVe 6B from https://nlp.stanford.edu/projects/glove/ (archive: https://nlp.stanford.edu/data/glove.6B.zip), extract `glove.6B.100d.txt` into `01_data/`. Do not commit the archive or embeddings.
+For Method A obtain https://nlp.stanford.edu/data/glove.6B.zip and extract glove.6B.100d.txt into 01_data/. Do not commit embeddings.
 
-## 4. Run experiments
+## Run experiments
 
 From repository root:
 
 ```bash
 python 02_bilstm_crf/run.py --csv 01_data/conll2003_all.csv --glove 01_data/glove.6B.100d.txt --mode all
-python 03_bert/finetune_bert_ner.py --csv 01_data/conll2003_all.csv --mode check
-python 03_bert/finetune_bert_ner.py --csv 01_data/conll2003_all.csv --mode all --out 03_bert/results
-python 03_bert/plot_results.py --out 03_bert/results
+python 03_bert/finetune_bert_ner.py --csv 01_data/conll2003_all.csv --model google-bert/bert-base-cased --mode all --out 03_bert/runs
+python 03_bert/plot_results.py
 ```
 
-For CV-based BERT learning-rate selection use `--mode all --cv-tune --out 03_bert/results_cv_tuned` instead. Default CV is a stability analysis at the development-selected rate. The dataset has no document IDs, so sentence-level shuffled KFold is used. Test is excluded from tuning. Member A's original `run_all` argument error was corrected and a CLI wrapper added; full training has not been rerun.
+For exact BERT checkpoint reuse follow 03_bert/README.md. The all mode retrains the final configuration; the reported test result reused the selected search checkpoint.
 
-## 5. Evaluation
+For Method C, copy the shared CSV to 04_llm/conll2003_all.csv locally, then change directory:
 
-Entity-level micro precision, recall and F1 with exact span/type match. Compare only held-out test metrics against held-out test metrics. Keep CV separate. Record hardware and timing protocol. Existing Member A results are preserved; no BERT or LLM results are fabricated.
+```bash
+cd 04_llm
+python prepare_data.py
+python make_fewshot.py
+```
 
-## 6. Submission
+Set DEEPSEEK_API_KEY in your environment (never commit it), then run:
 
-Submit one ZIP named `ProjectGroup_[YourGroupNumber]_Code.zip` on Canvas, with this README and all required source files. Exclude datasets, caches, weights and credentials. Submit the final report as a separate PDF and embed the Panopto video (maximum five minutes, title `Group X: Y`) in the designated Canvas assignment. Submit the group contribution statement separately. Due December 1, 2026 at 11:59 PM. GitHub is for collaboration, not a substitute for Canvas submission.
+```bash
+python run_llm_ner.py --shots 0
+python run_llm_ner.py --shots 1
+python run_llm_ner.py --shots 3
+python run_llm_ner.py --shots 5
+python eval_results.py
+python plot_results.py
+```
+
+API calls may cost money. Model availability and results can change. See each method's README for details.
+
+## Evaluation and limitations
+
+Use entity-level micro precision, recall and F1 with span and type matching. The original test split is held out. A and B used sentence-level shuffled KFold because document IDs were unavailable. B selected its learning rate on the development split before CV; CV is a stability analysis, not nested tuning. Reported aggregate results are preserved separately from future runs. The B summaries are transcribed from experiment outputs; A's CV and ablation tables are supplied CSVs. Full end-to-end training and the remote dataset loader have not been rerun after repository integration.
+
+## Course submission
+
+Submit ProjectGroup_40_Code.zip (necessary code and instructions, no large datasets or weights), a separate report PDF, the Panopto presentation (maximum five minutes, titled Group 40: Named Entity Recognition), and the contribution statement to their designated Canvas assignments by December 1, 2026, 11:59 PM. GitHub is a collaboration repository and does not replace Canvas submission.
