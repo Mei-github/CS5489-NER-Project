@@ -1,0 +1,2 @@
+model,learning_rate,seed,precision,recall,f1,parameters,train_seconds,test_seconds,test_sentences
+google-bert/bert-base-cased,0.00005,42,0.9042479108635098,0.9196175637393768,0.9118679775280899,107726601,272.167565,4.7948,3453

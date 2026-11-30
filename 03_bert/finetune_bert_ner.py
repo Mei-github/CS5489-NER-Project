@@ -130,7 +130,34 @@ def main():
         return
     def save(rows,file): pd.DataFrame(rows).to_csv(out/file,index=False)
     def cached(a,b,c,lr,name,d,seed,fold=None):
-        return run(a,b,c,lr,name,d,args,seed,fold)
+        if fold is None:
+            return run(a,b,c,lr,name,d,args,seed,fold)
+        # Cache only completed folds with identical input and training settings.
+        import hashlib
+        fingerprint=hashlib.sha256(Path(args.csv).read_bytes()).hexdigest()
+        config={'batch':args.batch,'accum':args.accum,'epochs':args.epochs,
+                'dataset_sha256':fingerprint,'split_seed':args.seed,'cv_strategy':strategy}
+        target=d/'metrics.json'
+        if target.exists():
+            try:
+                row=json.loads(target.read_text())
+                if (row.get('fold')==fold and row.get('seed')==seed
+                    and row.get('model')==name and row.get('learning_rate')==lr
+                    and row.get('train_sentences')==len(a)
+                    and row.get('validation_sentences')==len(b)
+                    and row.get('cv_config')==config):
+                    print(f'Fold {fold} already completed. Skipping.',flush=True)
+                    return row
+            except (OSError,ValueError):
+                pass
+        print(f'===== Starting Fold {fold}/5 =====',flush=True)
+        row=run(a,b,c,lr,name,d,args,seed,fold)
+        row['cv_config']=config
+        temporary=d/'metrics.tmp'
+        temporary.write_text(json.dumps(row,indent=2))
+        temporary.replace(target)
+        print(f'===== Fold {fold}/5 completed =====',flush=True)
+        return row
     if args.mode in ['search','all']:
         rows=[]
         for lr in rates:
